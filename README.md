@@ -1,3 +1,4 @@
+<!-- cappysoft.pl: NIE PUBLIKOWAĆ na stronie cappysoft.pl (decyzja właściciela). Pomiń przy dodawaniu aplikacji. -->
 # KapiRoom
 
 **Pokoje klasowe dla aplikacji „Kapi”: bez kont, bez nazwisk i bez własnego serwera.** Prowadzący pokazuje na rzutniku kod albo QR, uczniowie dołączają z telefonu. Jeden plik `kapi-room.js`, bez zależności i kroku budowania. Działa przez https, z localhost i z pliku na dysku.
