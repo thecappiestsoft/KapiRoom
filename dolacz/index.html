@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dołącz do pokoju – CappySoft.pl</title>
+<meta name="description" content="Wpisz kod z ekranu prowadzącego i przejdź od razu do pokoju w aplikacji Kapi.">
+<meta name="theme-color" content="#ffc93c">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh;background:#ffc93c;color:#2a1a06;font:18px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;justify-content:flex-end;padding:12px 16px}
+header button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border:2px solid #2a1a06;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
+main{flex:1;width:min(100%,560px);margin:0 auto;padding:clamp(8px,8vh,90px) 18px 24px}
+h1{font-size:clamp(30px,9vw,52px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+main>p{margin:0 0 20px}
+#form{--kr-bg:#fffaf0;--kr-fg:#2a1a06;--kr-accent:#2a1a06;--kr-accent-fg:#ffc93c;--kr-border:3px solid #2a1a06;--kr-radius:18px;--kr-focus:#0b5cad;--kr-font:18px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#info{min-height:1.5em;font-weight:700;margin-top:16px}
+footer{padding:16px;text-align:center}a{color:inherit;text-underline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #0b5cad;outline-offset:3px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><button id="lang" type="button"></button></header>
+<main>
+  <h1 id="t"></h1><p id="s"></p>
+  <div id="form"></div>
+  <p id="info" role="status"></p>
+</main>
+<footer>© 2026 <a href="https://cappysoft.pl">CappySoft.pl</a></footer>
+<script src="kapi-room.js"></script>
+<script>
+'use strict';
+/* Jedyne miejsca, do których ta strona może przenieść. Klucz to ustawienie „app” w danej aplikacji.
+   Z sieci przychodzi tylko nazwa aplikacji i nigdy nie jest używana jako adres. */
+const APPS = new Map(Object.entries({
+  kapitraplab: ['KapiTrapLab', 'https://app.cappysoft.pl/KapiTrapLab/'],
+  kapiquizexam: ['KapiQuizExam', 'https://app.cappysoft.pl/KapiQuizExam/'],
+  kapiversus: ['KapiVerSus', 'https://app.cappysoft.pl/KapiVerSus/gracz/'],
+  'kapiversus-technik': ['KapiVerSus Technik Programista', 'https://app.cappysoft.pl/KapiVerSus-Technik-Programista/gracz/'],
+  kapimythhunt: ['KapiMythHunt', 'https://app.cappysoft.pl/KapiMythHunt/'],
+  kapiboard: ['KapiBoard', 'https://app.cappysoft.pl/KapiBoard/'],
+  kapisimbody: ['KapiSimBody', 'https://app.cappysoft.pl/KapiSimBody/'],
+  kapisimplant: ['KapiSimPlant', 'https://app.cappysoft.pl/KapiSimPlant/'],
+  kapiplanner: ['KapiPlanner', 'https://app.cappysoft.pl/KapiPlanner/'],
+  kapimindmap: ['KapiMindMap', 'https://app.cappysoft.pl/KapiMindMap/'],
+  pokonajh8: ['Pokonaj H8', 'https://app.cappysoft.pl/Pokonaj-H8/'],
+  segregatornia: ['Segregatornia', 'https://app.cappysoft.pl/Segregatornia/'],
+  chemiczneparty: ['Chemiczne Party', 'https://app.cappysoft.pl/Chemiczne-Party/'],
+  reakcjalancuchowa: ['Reakcja Łańcuchowa', 'https://app.cappysoft.pl/Reakcja-Lancuchowa/'],
+  kolaboranci: ['KoLaboranci', 'https://app.cappysoft.pl/KoLaboranci/'],
+  inspektorsrodowiska: ['Inspektor Środowiska', 'https://app.cappysoft.pl/Inspektor-Srodowiska/'],
+  matematycznyescaperoom: ['Matematyczny Escape Room', 'https://app.cappysoft.pl/Matematyczny-Escape-Room/'],
+  debata: ['Debata', 'https://app.cappysoft.pl/Debata/'],
+  civissim: ['CivisSim', 'https://app.cappysoft.pl/CivisSim/'],
+  bizsim: ['BizSim', 'https://app.cappysoft.pl/BizSim/'],
+}));
+const T = {
+  pl: { t: 'Wpisz kod z ekranu', s: 'Kod pokazuje osoba prowadząca. Trafisz od razu do właściwej aplikacji.', b: 'Dalej', l: 'English', go: n => `Otwieram: ${n}…`, un: 'Ten pokój działa, ale jego aplikacji nie ma na tej liście. Otwórz ją bezpośrednio i wpisz kod tam.', title: 'Dołącz do pokoju – CappySoft.pl' },
+  en: { t: 'Enter the code on the screen', s: 'The host is showing the code. You will go straight to the right app.', b: 'Next', l: 'Polski', go: n => `Opening ${n}…`, un: 'This room is running, but its app is not on this list. Open the app directly and enter the code there.', title: 'Join a room – CappySoft.pl' },
+};
+let lang = /^pl/i.test(navigator.language || 'pl') ? 'pl' : 'en'; const $ = id => document.getElementById(id), cfg = {};
+const port = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\d+$/.exec(new URLSearchParams(location.search).get('broker') || ''); if (port) cfg.brokers = ['ws://127.0.0.1:' + port[0]]; // tylko testy na tym komputerze
+async function go(text) {
+  $('info').textContent = ''; const r = await KapiRoom.find(text, cfg), a = APPS.get(r.app); if (!a) { $('info').textContent = T[lang].un; return; }
+  $('info').textContent = T[lang].go(a[0]); location.assign(a[1] + '#kr=' + r.code + '.' + r.fp);
+}
+function draw() { const x = T[lang]; document.documentElement.lang = lang; document.title = x.title; $('t').textContent = x.t; $('s').textContent = x.s; $('lang').textContent = x.l; $('lang').lang = lang === 'pl' ? 'en' : 'pl'; $('info').textContent = ''; window.form = KapiRoom.ui.join($('form'), cfg, { lang, nick: false, button: x.b, onCode: go }); }
+$('lang').onclick = () => { lang = lang === 'pl' ? 'en' : 'pl'; draw(); }; draw();
+if (KapiRoom.parseJoin(location.hash)) window.form.submit(); // adres z gotowym kodem
+</script>
+</body></html>

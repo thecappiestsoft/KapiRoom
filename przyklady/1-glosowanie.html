@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KapiRoom: głosowanie</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef3f4;color:#1d2a30}main{max-width:960px;margin:auto;padding:18px}h1{font-size:1.5em}[hidden]{display:none!important}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid #14586b;background:#fff;color:#14586b;cursor:pointer}button.go{background:#14586b;color:#fff}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.card{background:#fff;border-radius:14px;padding:18px;margin:14px 0}#msg{font-weight:600}
+.opts button{flex:1 1 200px;min-height:68px;font-size:19px}.mine{outline:4px solid #e08a00}
+</style></head>
+<body><main>
+<h1>Głosowanie na żywo</h1><p id="msg" role="status"></p>
+<section id="start"><button id="host" class="go">Załóż pokój (rzutnik)</button><p>albo dołącz z telefonu:</p><div id="join"></div></section>
+<section id="H" hidden><div id="panel"></div>
+  <div class="row"><button id="vote" class="go">Głosowanie (20 s)</button><button id="show">Pokaż wynik</button></div><div id="res" class="card" style="white-space:pre-line"></div>
+  <details class="card"><summary>Osoby (nie na rzutniku)</summary><div id="people"></div></details></section>
+<section id="G" class="card" hidden><b id="me"></b><h2 id="q"></h2><div id="opts" class="row opts"></div><p id="left"></p><button id="leave">Opuść pokój</button></section>
+</main>
+<script src="../kapi-room.js"></script>
+<script>
+'use strict';
+const opt = { app: 'przyklad-glosowanie', lang: 'pl' };              // własna nazwa aplikacji; dodaj joinUrl: 'https://…/' dla pliku z dysku
+const q = new URLSearchParams(location.search);
+if (/^\d+$/.test(q.get('broker') || '')) opt.brokers = ['ws://127.0.0.1:' + q.get('broker')]; // testy: node tools/broker.js
+if (q.has('local')) opt.local = true;                              // pokaz między kartami jednej przeglądarki, bez internetu
+const $ = id => document.getElementById(id), say = t => { $('msg').textContent = t || ''; };
+const QUESTION = { question: 'Która planeta jest najbliżej Słońca?', options: [{ id: 'a', text: 'Wenus' }, { id: 'b', text: 'Merkury' }, { id: 'c', text: 'Mars' }], seconds: 20 };
+
+function host(room) {
+  window.room = room; $('start').hidden = true; $('H').hidden = false; KapiRoom.ui.host($('panel'), room); KapiRoom.ui.people($('people'), room);
+  const draw = () => { const r = room.round; $('res').textContent = !r ? 'Czekamy na pierwsze pytanie.' : r.question + '\nOddane głosy: ' + r.count + (r.open ? '' : '\n' + r.options.map(o => `${o.text}: ${r.tally[o.id]}`).join('\n')); };
+  room.on('round vote', draw); draw(); $('vote').onclick = () => room.openRound(QUESTION);
+  $('show').onclick = () => room.showResults({ correct: 'b' }); // poprawna odpowiedź wychodzi z tego komputera dopiero teraz
+}
+function guest(room) {
+  window.room = room; say(''); $('start').hidden = true; $('G').hidden = false;
+  const draw = () => {
+    const r = room.round; $('me').textContent = room.me.nick; $('q').textContent = r ? r.question : 'Czekamy na pytanie…';
+    $('opts').replaceChildren(...(r ? r.options : []).map(o => { const b = document.createElement('button'); b.textContent = o.text + (r.result ? ` – ${r.result.tally[o.id]}${r.result.correct === o.id ? ' ✓' : ''}` : ''); b.disabled = !r.open; b.className = r.mine === o.id ? 'mine' : ''; b.onclick = () => room.vote(o.id).catch(e => say(KapiRoom.errorText(e))); return b; }));
+  };
+  room.on('round me', draw); draw(); room.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : KapiRoom.errorText(s))); room.on('end', () => { $('G').hidden = true; });
+  setInterval(() => { $('left').textContent = room.timeLeft ? `Zostało ${Math.ceil(room.timeLeft / 1000)} s` : ''; }, 250); $('leave').onclick = () => room.leave();
+}
+(async () => {
+  try { // najpierw powrót po odświeżeniu
+    const h = await KapiRoom.resumeHost(opt); if (h) return host(h); const g = await KapiRoom.resumeJoin(opt); if (g) return guest(g);
+  } catch (e) { say(KapiRoom.errorText(e)); }
+  KapiRoom.ui.join($('join'), opt, { onJoin: guest }); $('host').onclick = async () => { say('Łączę…'); try { const r = await KapiRoom.create(opt); say(''); host(r); } catch (e) { say(KapiRoom.errorText(e)); } };
+})();
+</script>
+</body></html>

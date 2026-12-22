@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KapiRoom: wspólny dokument</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef3f4;color:#1d2a30}main{max-width:960px;margin:auto;padding:18px}h1{font-size:1.5em}[hidden]{display:none!important}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid #14586b;background:#fff;color:#14586b;cursor:pointer}button.go{background:#14586b;color:#fff}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.card{background:#fff;border-radius:14px;padding:18px;margin:14px 0}#msg{font-weight:600}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#fff;border-radius:12px;border:1px solid #b9c7cc;touch-action:none;cursor:crosshair}canvas.ro{cursor:default}
+</style></head>
+<body><main>
+<h1>Wspólny dokument: mała tablica</h1><p id="msg" role="status"></p>
+<section id="start"><button id="host" class="go">Załóż tablicę</button><p>albo dołącz:</p><div id="join"></div></section>
+<section id="B" hidden><canvas id="c" width="1600" height="900"></canvas><div class="row"><button id="undo">Cofnij moją kreskę</button><button id="clear">Wyczyść</button><label class="row" style="margin:0"><span>Obraz</span><input id="img" type="file" accept="image/*"></label><span id="info"></span></div>
+  <div id="panel"></div><div id="people" style="margin-top:14px"></div></section>
+</main>
+<script src="../kapi-room.js"></script>
+<script>
+'use strict';
+const opt = { app: 'przyklad-tablica', lang: 'pl' };              // własna nazwa aplikacji; dodaj joinUrl: 'https://…/' dla pliku z dysku
+const q = new URLSearchParams(location.search);
+if (/^\d+$/.test(q.get('broker') || '')) opt.brokers = ['ws://127.0.0.1:' + q.get('broker')]; // testy: node tools/broker.js
+if (q.has('local')) opt.local = true;                              // pokaz między kartami jednej przeglądarki, bez internetu
+Object.assign(opt, { role: 'view', casts: 'all', roster: 'full' });  // nowi tylko oglądają; prawo do rysowania daje prowadzący
+const $ = id => document.getElementById(id), say = t => { $('msg').textContent = t || ''; }, cx = $('c').getContext('2d'), COLORS = ['#c2410c', '#1d4ed8', '#15803d', '#7e22ce', '#0e7490', '#be123c'];
+let room, mine = [], cur = null, need = false; const cursors = new Map(), images = new Map();
+
+/* dokument: 's:…' = { c: kolor, p: [x, y, x, y, …] }, 'i:…' = { src } */
+function paint() {
+  need = false; cx.clearRect(0, 0, 1600, 900);
+  for (const [k, v] of room.doc.entries()) if (k[0] === 'i' && v && /^data:image\//.test(v.src)) { let im = images.get(k); if (!im) { im = new Image(); im.onload = later; im.src = v.src; images.set(k, im); } if (im.complete && im.naturalWidth) { const s = Math.min(1600 / im.width, 900 / im.height, 1); cx.drawImage(im, 0, 0, im.width * s, im.height * s); } }
+  cx.lineWidth = 5; cx.lineCap = cx.lineJoin = 'round';
+  for (const [k, v] of room.doc.entries()) if (k[0] === 's' && v && Array.isArray(v.p)) { cx.strokeStyle = COLORS.includes(v.c) ? v.c : '#000'; cx.beginPath(); for (let i = 0; i < v.p.length; i += 2) cx.lineTo(v.p[i], v.p[i + 1]); cx.stroke(); }
+  for (const [id, c] of cursors) if (Date.now() - c.at < 3000) { cx.fillStyle = c.c; cx.beginPath(); cx.arc(c.x, c.y, 9, 0, 7); cx.fill(); }
+}
+const later = () => { if (!need) { need = true; requestAnimationFrame(paint); } };
+function board(r) {
+  window.room = room = r; say(''); $('start').hidden = true; $('B').hidden = false; const isHost = r.role === 'host', me = isHost ? 'host' : r.id, color = COLORS[isHost ? 0 : 1 + (parseInt(me.slice(1), 10) - 1) % 5], can = () => isHost || r.me.role === 'edit';
+  if (isHost) { KapiRoom.ui.host($('panel'), r); KapiRoom.ui.people($('people'), r, { roles: true }); }
+  const at = e => { const b = $('c').getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 1600), Math.round((e.clientY - b.top) / b.height * 900)]; };
+  $('c').onpointerdown = e => { if (!can()) return; $('c').setPointerCapture(e.pointerId); cur = `s:${me}:${Date.now().toString(36)}`; mine.push(cur); r.doc.set(cur, { c: color, p: at(e) }); };
+  $('c').onpointermove = e => { const p = at(e); if (cur) r.doc.append(cur, p, 'p'); else if (can()) r.cast('kursor', { x: p[0], y: p[1], c: color }); }; $('c').onpointerup = $('c').onpointercancel = () => { cur = null; };
+  $('undo').onclick = () => { if (mine.length) r.doc.delete(mine.pop()); }; $('clear').onclick = () => r.doc.clear();
+  $('img').onchange = e => { const f = e.target.files[0]; if (!f) return; const d = new FileReader(); d.onload = () => r.doc.set(`i:${me}:${Date.now()}`, { src: d.result }); d.readAsDataURL(f); };
+  const info = () => { const ok = can(); $('c').className = ok ? '' : 'ro'; for (const x of ['undo', 'clear', 'img']) $(x).disabled = !ok; $('info').textContent = isHost ? '' : `${r.me.nick} · ${ok ? 'możesz rysować' : 'tylko oglądasz'}`; };
+  r.on('doc', later); r.on('cast', m => { if (m.type === 'kursor' && m.data) { cursors.set(m.from, { ...m.data, c: COLORS.includes(m.data.c) ? m.data.c : '#000', at: Date.now() }); later(); } }); r.on('me people', info); r.on('refused', e => say(e.detail || KapiRoom.errorText(e)));
+  r.on('progress', p => say(p.part < p.parts ? `Pobieram tablicę: ${Math.round(100 * p.part / p.parts)}%` : '')); r.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : KapiRoom.errorText(s))); info(); later();
+}
+(async () => {
+  try { const h = await KapiRoom.resumeHost(opt); if (h) return board(h); const g = await KapiRoom.resumeJoin(opt); if (g) return board(g); } catch (e) { say(KapiRoom.errorText(e)); }
+  KapiRoom.ui.join($('join'), opt, { onJoin: board }); $('host').onclick = async () => { say('Łączę…'); try { board(await KapiRoom.create(opt)); } catch (e) { say(KapiRoom.errorText(e)); } };
+})();
+</script>
+</body></html>
