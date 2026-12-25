@@ -4,8 +4,8 @@
 
 - Wspólny dokument `room.doc` z rolami „tylko ogląda” i „może edytować”, regułą `setEditGuard` i kursorami (`cast`).
 - Duże wiadomości i obrazy idą w kawałkach z osobnym potwierdzeniem.
-- Gotowe ekrany `KapiRoom.ui`: panel prowadzącego, formularz dołączania, lista osób.
-- Sprawdzanie zgodności wersji i aplikacji przy dołączaniu (błędy `version`, `other-app`), `KapiRoom.find`, `joinPage`.
+- Gotowe ekrany `CappyRoom.ui`: panel prowadzącego, formularz dołączania, lista osób.
+- Sprawdzanie zgodności wersji i aplikacji przy dołączaniu (błędy `version`, `other-app`), `CappyRoom.find`, `joinPage`.
 - Strona `dolacz/`, trzy przykłady, `tools/aktualizuj.js`.
 - Poprawka: po odblokowaniu telefonu połączenie budzi się od razu.
 

@@ -1,5 +1,5 @@
 <!-- cappysoft.pl: NIE PUBLIKOWAĆ na stronie cappysoft.pl (decyzja właściciela). Pomiń przy dodawaniu aplikacji. -->
-# KapiRoom
+# CappyRoom
 
 **Pokoje klasowe dla aplikacji „Kapi”: bez kont, bez nazwisk i bez własnego serwera.** Prowadzący pokazuje na rzutniku kod albo QR, uczniowie dołączają z telefonu. Jeden plik `kapi-room.js`, bez zależności i kroku budowania. Działa przez https, z localhost i z pliku na dysku.
 
@@ -14,22 +14,22 @@ Trzy przykłady do skopiowania, każdy w jednym pliku: [głosowanie na żywo](pr
 ## W minutę
 
 ```js
-const cfg = { app: 'kapitraplab', joinUrl: 'https://app.cappysoft.pl/KapiTrapLab/', lang: 'pl' };
+const cfg = { app: 'kapitraplab', joinUrl: 'https://app.cappysoft.pl/CappyTrapLab/', lang: 'pl' };
 
 // rzutnik
-const room = await KapiRoom.resumeHost(cfg) || await KapiRoom.create(cfg);
+const room = await CappyRoom.resumeHost(cfg) || await CappyRoom.create(cfg);
 kod.textContent = room.displayCode;                 // K7MX-4QTR
-KapiRoom.ui.host(panel, room);                     // albo gotowy panel z kodem, adresem i QR
+CappyRoom.ui.host(panel, room);                     // albo gotowy panel z kodem, adresem i QR
 room.setState({ ekran: 'pytanie', tekst: '…' });    // widzą wszyscy
 room.on('message', m => { if (m.type === 'pulapka') { zapisz(m.from, m.data.tekst); m.reply('mam'); } });
 
 // telefon
-const g = await KapiRoom.resumeJoin(cfg) || await KapiRoom.join(location.hash || wpisanyKod, { ...cfg, nick });
+const g = await CappyRoom.resumeJoin(cfg) || await CappyRoom.join(location.hash || wpisanyKod, { ...cfg, nick });
 g.on('state', rysuj); rysuj(g.state);               // stan jest już po dołączeniu, zdarzenia przychodzą po zmianach
 await g.send('pulapka', { tekst });                 // Promise z odpowiedzią prowadzącego
 ```
 
-Każde `create`, `join`, `resume…` może rzucić `RoomError`. Pokaż `KapiRoom.errorText(e, 'pl' | 'en')` i zostaw aplikację w trybie bez pokoju. `resumeJoin` rzuca `not-found`, gdy pokoju już nie ma.
+Każde `create`, `join`, `resume…` może rzucić `RoomError`. Pokaż `CappyRoom.errorText(e, 'pl' | 'en')` i zostaw aplikację w trybie bez pokoju. `resumeJoin` rzuca `not-found`, gdy pokoju już nie ma.
 
 ## Opcje
 
@@ -51,7 +51,7 @@ Każde `create`, `join`, `resume…` może rzucić `RoomError`. Pokaż `KapiRoom
 | `local` | `false` | pokój tylko między kartami jednej przeglądarki; pokaz bez internetu |
 | `brokers`, `ice`, `storage`, `timeout` | | własne serwery, magazyn (`null` = nic nie zapisuj), czas szukania pokoju |
 
-Domyślne wartości dla całej aplikacji można zmienić w `KapiRoom.defaults`.
+Domyślne wartości dla całej aplikacji można zmienić w `CappyRoom.defaults`.
 
 ## Prowadzący
 
@@ -111,23 +111,23 @@ room.on('doc', e => { for (const c of e.changes) { /* c.key, c.value (undefined 
 
 | API | Co wstawia |
 |---|---|
-| `KapiRoom.ui.host(element, room, {lang, controls, end, texts})` | panel prowadzącego: adres, kod, QR z powiększeniem, liczba osób, zamykanie i kończenie |
-| `KapiRoom.ui.join(element, cfg, {lang, nick, button, onJoin, onCode, texts})` | formularz: sam bierze kod z linku, poprawia zapis, pokazuje błędy |
-| `KapiRoom.ui.people(element, room, {lang, roles, teams, pilot, texts})` | osoby, zgody na pseudonimy, role, drużyny, usuwanie. **Nie na rzutniku** |
+| `CappyRoom.ui.host(element, room, {lang, controls, end, texts})` | panel prowadzącego: adres, kod, QR z powiększeniem, liczba osób, zamykanie i kończenie |
+| `CappyRoom.ui.join(element, cfg, {lang, nick, button, onJoin, onCode, texts})` | formularz: sam bierze kod z linku, poprawia zapis, pokazuje błędy |
+| `CappyRoom.ui.people(element, room, {lang, roles, teams, pilot, texts})` | osoby, zgody na pseudonimy, role, drużyny, usuwanie. **Nie na rzutniku** |
 
 Każda funkcja zwraca `{ destroy(), … }`. Style są zamknięte w Shadow DOM. Wygląd dopasujesz zmiennymi na elemencie: `--kr-bg`, `--kr-fg`, `--kr-accent`, `--kr-accent-fg`, `--kr-muted`, `--kr-error`, `--kr-focus`, `--kr-line`, `--kr-border`, `--kr-radius`, `--kr-font`, `--kr-qr` (rozmiar QR). Kod QR zostaje czarny na białym, żeby dał się skanować.
 
 ## Strona „dołącz”
 
-Folder [dolacz/](dolacz/) to prosta strona: uczeń wpisuje kod i trafia do właściwej aplikacji. Prowadzący podaje nazwę aplikacji (`app`) w zaszyfrowanej odpowiedzi, a strona szuka jej **na liście wpisanej w kod**; adres z sieci nigdy nie jest używany. Nowa aplikacja wymaga dopisania `app` i adresu do `APPS`. Adres: <https://app.cappysoft.pl/KapiRoom/dolacz/>. Aplikacja pokaże go na rzutniku po ustawieniu `joinPage: 'https://app.cappysoft.pl/KapiRoom/dolacz/'`. To samo zapytanie w kodzie: `KapiRoom.find(kod)` → `{app, version, code, fp}`.
+Folder [dolacz/](dolacz/) to prosta strona: uczeń wpisuje kod i trafia do właściwej aplikacji. Prowadzący podaje nazwę aplikacji (`app`) w zaszyfrowanej odpowiedzi, a strona szuka jej **na liście wpisanej w kod**; adres z sieci nigdy nie jest używany. Nowa aplikacja wymaga dopisania `app` i adresu do `APPS`. Adres: <https://app.cappysoft.pl/CappyRoom/dolacz/>. Aplikacja pokaże go na rzutniku po ustawieniu `joinPage: 'https://app.cappysoft.pl/CappyRoom/dolacz/'`. To samo zapytanie w kodzie: `CappyRoom.find(kod)` → `{app, version, code, fp}`.
 
 ## Wersje
 
-Każda aplikacja ma własną kopię pliku. `KapiRoom.version` to wydanie, `KapiRoom.protocol` to sposób rozmowy. **Różne wydania z tym samym protokołem działają w jednym pokoju.** Przy różnych protokołach dołączanie kończy się błędem `version` z prośbą o odświeżenie strony. `room.hostVersion` i `person.version` mówią, kto czego używa.
+Każda aplikacja ma własną kopię pliku. `CappyRoom.version` to wydanie, `CappyRoom.protocol` to sposób rozmowy. **Różne wydania z tym samym protokołem działają w jednym pokoju.** Przy różnych protokołach dołączanie kończy się błędem `version` z prośbą o odświeżenie strony. `room.hostVersion` i `person.version` mówią, kto czego używa.
 
 ```
 node tools/aktualizuj.js                       która aplikacja ma którą wersję (nic nie zmienia)
-node tools/aktualizuj.js --zapisz ../KapiBoard   podmienia starszą kopię; potem zbuduj dist/ aplikacji
+node tools/aktualizuj.js --zapisz ../CappyBoard   podmienia starszą kopię; potem zbuduj dist/ aplikacji
 ```
 
 ## Uczestnik
@@ -138,7 +138,7 @@ node tools/aktualizuj.js --zapisz ../KapiBoard   podmienia starszą kopię; pote
 
 Wysłane w czasie przerwy wiadomości i głosy czekają na powrót połączenia i dochodzą dokładnie raz.
 
-Pomocnicze: `KapiRoom.parseJoin(tekst)` → `{code, fp}` lub `null`, `formatCode`, `cleanText(tekst, max)`, `support()` → `''`, `'insecure'` lub `'unsupported'`, `qrSvg(tekst)`.
+Pomocnicze: `CappyRoom.parseJoin(tekst)` → `{code, fp}` lub `null`, `formatCode`, `cleanText(tekst, max)`, `support()` → `''`, `'insecure'` lub `'unsupported'`, `qrSvg(tekst)`.
 
 ## Zasady dla aplikacji
 
@@ -164,7 +164,7 @@ Pomocnicze: `KapiRoom.parseJoin(tekst)` → `{code, fp}` lub `null`, `formatCode
 - Pokój żyje, dopóki otwarta jest karta prowadzącego. Odświeżenie jest bezpieczne; zamknięcie karty kasuje pokój, chyba że przywróci ją Ctrl+Shift+T. Zapis wygasa po 12 godzinach.
 - Uśpiony telefon znika z listy obecnych po ok. 25 s i wraca po odblokowaniu.
 - `state` idzie w całości do każdego przy każdej zmianie. Trzymaj go poniżej ok. 100 kB; rzeczy większe i zmieniane po kawałku trzymaj w `doc`.
-- Dokument żyje u prowadzącego. Bez niego nikt nie wprowadzi trwałej zmiany; to nie jest edycja bez prowadzącego jak w KapiPlannerze. Zapis w karcie mieści ok. 5 MB; ponad to ustaw `saveDoc: false` i zapisuj w aplikacji.
+- Dokument żyje u prowadzącego. Bez niego nikt nie wprowadzi trwałej zmiany; to nie jest edycja bez prowadzącego jak w CappyPlannerze. Zapis w karcie mieści ok. 5 MB; ponad to ustaw `saveDoc: false` i zapisuj w aplikacji.
 - Nazwa aplikacji jest widoczna dla każdego, kto zna kod.
 
 ## Pomiary (22.12.2026, jeden komputer z Windows)
@@ -193,4 +193,4 @@ node tools/load-doc.js 30 4   pomiar wspólnego rysowania
 node tools/broker.js          lokalny broker; potem przyklady/1-glosowanie.html?broker=18883
 ```
 
-Klient MQTT pochodzi z [KapiPlannera](https://github.com/thecappiestsoft/KapiPlanner), generator QR z [CappyCad](https://github.com/thecappiestsoft/CappyCad) (oba MIT, CappySoft.pl). „QR Code” to znak towarowy DENSO WAVE INCORPORATED. Licencja MIT. © 2026 [CappySoft.pl](https://cappysoft.pl)
+Klient MQTT pochodzi z [CappyPlannera](https://github.com/thecappiestsoft/CappyPlanner), generator QR z [CappyCad](https://github.com/thecappiestsoft/CappyCad) (oba MIT, CappySoft.pl). „QR Code” to znak towarowy DENSO WAVE INCORPORATED. Licencja MIT. © 2026 [CappySoft.pl](https://cappysoft.pl)

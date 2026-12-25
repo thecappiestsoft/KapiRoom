@@ -1,6 +1,6 @@
 # Jak dodać pokój do aplikacji
 
-Dla osoby (albo sesji Claude), która widzi KapiRoom pierwszy raz. Pełny opis API: [README.md](README.md).
+Dla osoby (albo sesji Claude), która widzi CappyRoom pierwszy raz. Pełny opis API: [README.md](README.md).
 
 ## 1. Czy pokój ma sens?
 
@@ -14,7 +14,7 @@ Skopiuj `kapi-room.js` do `js/` aplikacji i dodaj przed własnym kodem:
 <script src="js/kapi-room.js"></script>
 ```
 
-Plik tworzy jedną nazwę globalną: `KapiRoom`. Nie zmieniaj go w aplikacji; poprawki rób w repozytorium KapiRoom i rozsyłaj przez `tools/aktualizuj.js`. Jeśli aplikacja ma `sw.js` z listą plików, dopisz go tam. `tools/bundle.js` wklei go do wersji jednoplikowej jak każdy inny skrypt.
+Plik tworzy jedną nazwę globalną: `CappyRoom`. Nie zmieniaj go w aplikacji; poprawki rób w repozytorium CappyRoom i rozsyłaj przez `tools/aktualizuj.js`. Jeśli aplikacja ma `sw.js` z listą plików, dopisz go tam. `tools/bundle.js` wklei go do wersji jednoplikowej jak każdy inny skrypt.
 
 ## 3. Minimalny kod
 
@@ -25,7 +25,7 @@ const cfg = { app: 'mojaaplikacja', joinUrl: 'https://app.cappysoft.pl/MojaAplik
 const box = document.getElementById('pokoj');
 
 function prowadzacy(room) {
-  KapiRoom.ui.host(box, room);
+  CappyRoom.ui.host(box, room);
   room.setState({ pytanie: 'Ile to 7 × 8?' });
   room.on('message', m => { console.log(m.person.nick, m.data); m.reply('mam'); });
 }
@@ -36,12 +36,12 @@ function uczestnik(room) {
 }
 async function start() {                                  // na starcie strony
   try {
-    const h = await KapiRoom.resumeHost(cfg); if (h) return prowadzacy(h);   // powrót po odświeżeniu
-    const g = await KapiRoom.resumeJoin(cfg); if (g) return uczestnik(g);
-  } catch (e) { alert(KapiRoom.errorText(e, 'pl')); }
-  if (KapiRoom.parseJoin(location.hash)) KapiRoom.ui.join(box, cfg, { onJoin: uczestnik });  // wejście z linku lub QR
+    const h = await CappyRoom.resumeHost(cfg); if (h) return prowadzacy(h);   // powrót po odświeżeniu
+    const g = await CappyRoom.resumeJoin(cfg); if (g) return uczestnik(g);
+  } catch (e) { alert(CappyRoom.errorText(e, 'pl')); }
+  if (CappyRoom.parseJoin(location.hash)) CappyRoom.ui.join(box, cfg, { onJoin: uczestnik });  // wejście z linku lub QR
 }
-async function zaloz() { try { prowadzacy(await KapiRoom.create(cfg)); } catch (e) { alert(KapiRoom.errorText(e, 'pl')); } }
+async function zaloz() { try { prowadzacy(await CappyRoom.create(cfg)); } catch (e) { alert(CappyRoom.errorText(e, 'pl')); } }
 start();
 </script>
 ```

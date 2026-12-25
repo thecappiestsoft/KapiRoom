@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KapiRoom: głosowanie</title>
+<title>CappyRoom: głosowanie</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef3f4;color:#1d2a30}main{max-width:960px;margin:auto;padding:18px}h1{font-size:1.5em}[hidden]{display:none!important}
 button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid #14586b;background:#fff;color:#14586b;cursor:pointer}button.go{background:#14586b;color:#fff}button:disabled{opacity:.5}
@@ -28,7 +28,7 @@ const $ = id => document.getElementById(id), say = t => { $('msg').textContent =
 const QUESTION = { question: 'Która planeta jest najbliżej Słońca?', options: [{ id: 'a', text: 'Wenus' }, { id: 'b', text: 'Merkury' }, { id: 'c', text: 'Mars' }], seconds: 20 };
 
 function host(room) {
-  window.room = room; $('start').hidden = true; $('H').hidden = false; KapiRoom.ui.host($('panel'), room); KapiRoom.ui.people($('people'), room);
+  window.room = room; $('start').hidden = true; $('H').hidden = false; CappyRoom.ui.host($('panel'), room); CappyRoom.ui.people($('people'), room);
   const draw = () => { const r = room.round; $('res').textContent = !r ? 'Czekamy na pierwsze pytanie.' : r.question + '\nOddane głosy: ' + r.count + (r.open ? '' : '\n' + r.options.map(o => `${o.text}: ${r.tally[o.id]}`).join('\n')); };
   room.on('round vote', draw); draw(); $('vote').onclick = () => room.openRound(QUESTION);
   $('show').onclick = () => room.showResults({ correct: 'b' }); // poprawna odpowiedź wychodzi z tego komputera dopiero teraz
@@ -37,16 +37,16 @@ function guest(room) {
   window.room = room; say(''); $('start').hidden = true; $('G').hidden = false;
   const draw = () => {
     const r = room.round; $('me').textContent = room.me.nick; $('q').textContent = r ? r.question : 'Czekamy na pytanie…';
-    $('opts').replaceChildren(...(r ? r.options : []).map(o => { const b = document.createElement('button'); b.textContent = o.text + (r.result ? ` – ${r.result.tally[o.id]}${r.result.correct === o.id ? ' ✓' : ''}` : ''); b.disabled = !r.open; b.className = r.mine === o.id ? 'mine' : ''; b.onclick = () => room.vote(o.id).catch(e => say(KapiRoom.errorText(e))); return b; }));
+    $('opts').replaceChildren(...(r ? r.options : []).map(o => { const b = document.createElement('button'); b.textContent = o.text + (r.result ? ` – ${r.result.tally[o.id]}${r.result.correct === o.id ? ' ✓' : ''}` : ''); b.disabled = !r.open; b.className = r.mine === o.id ? 'mine' : ''; b.onclick = () => room.vote(o.id).catch(e => say(CappyRoom.errorText(e))); return b; }));
   };
-  room.on('round me', draw); draw(); room.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : KapiRoom.errorText(s))); room.on('end', () => { $('G').hidden = true; });
+  room.on('round me', draw); draw(); room.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : CappyRoom.errorText(s))); room.on('end', () => { $('G').hidden = true; });
   setInterval(() => { $('left').textContent = room.timeLeft ? `Zostało ${Math.ceil(room.timeLeft / 1000)} s` : ''; }, 250); $('leave').onclick = () => room.leave();
 }
 (async () => {
   try { // najpierw powrót po odświeżeniu
-    const h = await KapiRoom.resumeHost(opt); if (h) return host(h); const g = await KapiRoom.resumeJoin(opt); if (g) return guest(g);
-  } catch (e) { say(KapiRoom.errorText(e)); }
-  KapiRoom.ui.join($('join'), opt, { onJoin: guest }); $('host').onclick = async () => { say('Łączę…'); try { const r = await KapiRoom.create(opt); say(''); host(r); } catch (e) { say(KapiRoom.errorText(e)); } };
+    const h = await CappyRoom.resumeHost(opt); if (h) return host(h); const g = await CappyRoom.resumeJoin(opt); if (g) return guest(g);
+  } catch (e) { say(CappyRoom.errorText(e)); }
+  CappyRoom.ui.join($('join'), opt, { onJoin: guest }); $('host').onclick = async () => { say('Łączę…'); try { const r = await CappyRoom.create(opt); say(''); host(r); } catch (e) { say(CappyRoom.errorText(e)); } };
 })();
 </script>
 </body></html>

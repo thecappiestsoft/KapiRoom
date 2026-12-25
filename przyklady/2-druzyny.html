@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KapiRoom: drużyny</title>
+<title>CappyRoom: drużyny</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef3f4;color:#1d2a30}main{max-width:960px;margin:auto;padding:18px}h1{font-size:1.5em}[hidden]{display:none!important}
 button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid #14586b;background:#fff;color:#14586b;cursor:pointer}button.go{background:#14586b;color:#fff}button:disabled{opacity:.5}
@@ -27,24 +27,24 @@ const $ = id => document.getElementById(id), say = t => { $('msg').textContent =
 const TEAMS = [{ id: 'a', name: 'Bursztyn', color: '#e08a00' }, { id: 'b', name: 'Szafir', color: '#1f5fbf' }, { id: 'c', name: 'Szmaragd', color: '#0f7a4d' }];
 
 function host(room, fresh) {
-  window.room = room; $('start').hidden = true; $('H').hidden = false; KapiRoom.ui.host($('panel'), room); KapiRoom.ui.people($('people'), room, { teams: true });
+  window.room = room; $('start').hidden = true; $('H').hidden = false; CappyRoom.ui.host($('panel'), room); CappyRoom.ui.people($('people'), room, { teams: true });
   if (fresh) { room.setTeams(TEAMS, 'auto'); room.setState({ task: 'Podajcie jeden przykład reakcji spalania.', points: { a: 0, b: 0, c: 0 } }); room.setHostData({ inbox: [] }); }
   const draw = () => {
     $('teams').replaceChildren(...room.teams.map(t => { const d = el('div', ''); d.className = 'team'; d.style.setProperty('--c', t.color); d.append(el('div', `${t.name} (${t.n})`), el('b', room.state.points[t.id])); return d; }));
     $('inbox').replaceChildren(...room.hostData.inbox.map((x, i) => { const p = el('p', `${(TEAMS.find(t => t.id === x.team) || { name: '?' }).name}: ${x.text} `), ok = el('button', '+1 punkt'), no = el('button', 'Odrzuć'), del = () => room.setHostData({ inbox: room.hostData.inbox.filter((_, k) => k !== i) }); ok.onclick = () => { const s = room.state; del(); room.patchState({ points: { ...s.points, [x.team]: s.points[x.team] + 1 } }); draw(); }; no.onclick = () => { del(); draw(); }; p.append(ok, ' ', no); return p; }));
   };
   room.on('people', draw); draw(); $('shuffle').onclick = () => { room.setTeams(TEAMS, 'host'); room.shuffleTeams(); }; $('choose').onclick = () => room.setTeams(TEAMS, 'choose');
-  room.on('message', m => { if (m.type !== 'answer') return; const text = KapiRoom.cleanText(m.data, 300); if (!m.person.team) return m.reject('Najpierw wybierz drużynę.'); if (!text) return m.reject('Wpisz odpowiedź.'); room.setHostData({ inbox: [...room.hostData.inbox, { team: m.person.team, text }] }); draw(); m.reply('ok'); });
+  room.on('message', m => { if (m.type !== 'answer') return; const text = CappyRoom.cleanText(m.data, 300); if (!m.person.team) return m.reject('Najpierw wybierz drużynę.'); if (!text) return m.reject('Wpisz odpowiedź.'); room.setHostData({ inbox: [...room.hostData.inbox, { team: m.person.team, text }] }); draw(); m.reply('ok'); });
 }
 function guest(room) {
   window.room = room; say(''); $('start').hidden = true; $('G').hidden = false;
-  const draw = () => { const t = room.teams.find(x => x.id === room.me.team); $('me').textContent = room.me.nick + (t ? ' · ' + t.name : ''); $('task').textContent = room.state ? room.state.task : ''; $('pick').replaceChildren(...(room.canChooseTeam ? room.teams : []).map(x => { const b = el('button', `${x.name} (${x.n})`); b.className = room.me.team === x.id ? 'go' : ''; b.onclick = () => room.chooseTeam(x.id).catch(e => say(KapiRoom.errorText(e))); return b; })); };
-  room.on('me people state', draw); draw(); room.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : KapiRoom.errorText(s))); room.on('end', () => { $('G').hidden = true; });
-  $('f').onsubmit = async e => { e.preventDefault(); try { await room.send('answer', $('txt').value); $('txt').value = ''; say('Wysłane do sprawdzenia.'); } catch (x) { say(x.detail || KapiRoom.errorText(x)); } };
+  const draw = () => { const t = room.teams.find(x => x.id === room.me.team); $('me').textContent = room.me.nick + (t ? ' · ' + t.name : ''); $('task').textContent = room.state ? room.state.task : ''; $('pick').replaceChildren(...(room.canChooseTeam ? room.teams : []).map(x => { const b = el('button', `${x.name} (${x.n})`); b.className = room.me.team === x.id ? 'go' : ''; b.onclick = () => room.chooseTeam(x.id).catch(e => say(CappyRoom.errorText(e))); return b; })); };
+  room.on('me people state', draw); draw(); room.on('status', s => say(s === 'connected' ? '' : s === 'reconnecting' ? 'Łączę ponownie…' : CappyRoom.errorText(s))); room.on('end', () => { $('G').hidden = true; });
+  $('f').onsubmit = async e => { e.preventDefault(); try { await room.send('answer', $('txt').value); $('txt').value = ''; say('Wysłane do sprawdzenia.'); } catch (x) { say(x.detail || CappyRoom.errorText(x)); } };
 }
 (async () => {
-  try { const h = await KapiRoom.resumeHost(opt); if (h) return host(h); const g = await KapiRoom.resumeJoin(opt); if (g) return guest(g); } catch (e) { say(KapiRoom.errorText(e)); }
-  KapiRoom.ui.join($('join'), opt, { onJoin: guest }); $('host').onclick = async () => { say('Łączę…'); try { const r = await KapiRoom.create(opt); say(''); host(r, true); } catch (e) { say(KapiRoom.errorText(e)); } };
+  try { const h = await CappyRoom.resumeHost(opt); if (h) return host(h); const g = await CappyRoom.resumeJoin(opt); if (g) return guest(g); } catch (e) { say(CappyRoom.errorText(e)); }
+  CappyRoom.ui.join($('join'), opt, { onJoin: guest }); $('host').onclick = async () => { say('Łączę…'); try { const r = await CappyRoom.create(opt); say(''); host(r, true); } catch (e) { say(CappyRoom.errorText(e)); } };
 })();
 </script>
 </body></html>

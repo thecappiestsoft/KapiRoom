@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Testy KapiRoom bez przeglądarki: lokalny broker i prawdziwe szyfrowanie. Użycie: node tools/test.js [fragment nazwy] */
+/* Testy CappyRoom bez przeglądarki: lokalny broker i prawdziwe szyfrowanie. Użycie: node tools/test.js [fragment nazwy] */
 'use strict';
 const K = require('../kapi-room.js'), { start } = require('./broker.js'), X = K._test; const only = process.argv[2]; let bad = 0, good = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -11,9 +11,9 @@ const T = []; const test = (n, f) => T.push([n, f]);
 const room = async (B, o = {}, n = 0, g = {}) => { const h = await K.create({ app: 't', brokers: [B.url], storage: mem(), joinUrl: 'https://x.pl/', ...o }); const L = []; for (let i = 0; i < n; i++) L.push(await K.join(h.joinUrl, { app: 't', brokers: [B.url], storage: mem(), nick: 'U' + i, ...g })); return [h, ...L]; };
 
 test('kod QR i kod pokoju', async () => {
-  const q = K.qrMatrix('https://app.cappysoft.pl/KapiTrapLab/#kr=K7MX4QTR.AAAAAAAAAAAAAAAAAAAAAA'); ok(q.size === 37 && q.get(0, 0) && !q.get(7, 7), 'macierz ma wersję 5 i wzorce w rogach');
+  const q = K.qrMatrix('https://app.cappysoft.pl/CappyTrapLab/#kr=K7MX4QTR.AAAAAAAAAAAAAAAAAAAAAA'); ok(q.size === 37 && q.get(0, 0) && !q.get(7, 7), 'macierz ma wersję 5 i wzorce w rogach');
   { /* niezależny odczyt: format, maska, zygzak i rozplecenie bloków wg ISO/IEC 18004 dla wersji 5-M (2 bloki po 43 bajty danych) */
-    const U = 'https://app.cappysoft.pl/KapiTrapLab/#kr=K7MX4QTR.AAAAAAAAAAAAAAAAAAAAAA', n = 37, g = (r, c) => (q.get(c, r) ? 1 : 0); let f = 0; for (let c = 0; c < 6; c++) f = f * 2 + g(8, c); f = ((f * 2 + g(8, 7)) * 2 + g(8, 8)) * 2 + g(7, 8); for (let r = 5; r >= 0; r--) f = f * 2 + g(r, 8); f ^= 0x5412; const lvl = f >> 13, mask = (f >> 10) & 7;
+    const U = 'https://app.cappysoft.pl/CappyTrapLab/#kr=K7MX4QTR.AAAAAAAAAAAAAAAAAAAAAA', n = 37, g = (r, c) => (q.get(c, r) ? 1 : 0); let f = 0; for (let c = 0; c < 6; c++) f = f * 2 + g(8, c); f = ((f * 2 + g(8, 7)) * 2 + g(8, 8)) * 2 + g(7, 8); for (let r = 5; r >= 0; r--) f = f * 2 + g(r, 8); f ^= 0x5412; const lvl = f >> 13, mask = (f >> 10) & 7;
     const M = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2, (r, c) => ((r * c) % 2) + ((r * c) % 3), (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2][mask], fixed = (r, c) => (r < 9 && c < 9) || (r < 9 && c >= n - 8) || (r >= n - 8 && c < 9) || r === 6 || c === 6 || (r >= 28 && r <= 32 && c >= 28 && c <= 32);
     const bits = []; let up = true; for (let c = n - 1; c > 0; c -= 2) { if (c === 6) c--; for (let i = 0; i < n; i++) { const r = up ? n - 1 - i : i; for (const x of [c, c - 1]) if (!fixed(r, x)) bits.push(g(r, x) ^ (M(r, x) === 0 ? 1 : 0)); } up = !up; } const by = i => parseInt(bits.slice(i * 8, i * 8 + 8).join(''), 2), d = []; for (const b of [0, 1]) for (let i = 0; i < 43; i++) d.push(by(i * 2 + b)); const all = d.map(x => x.toString(2).padStart(8, '0')).join(''), len = parseInt(all.slice(4, 12), 2); let t = ''; for (let i = 0; i < len; i++) t += String.fromCharCode(parseInt(all.slice(12 + i * 8, 20 + i * 8), 2)); ok(lvl === 0 && all.startsWith('0100') && t === U, 'osobny dekoder odczytuje z kodu QR cały link'); }
   ok(K.parseJoin('k7mx-4qtr').code === 'K7MX4QTR' && K.parseJoin(' K7MX 4QTR ').code === 'K7MX4QTR', 'kod wpisany małymi literami, ze spacją i kreską');

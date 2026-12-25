@@ -33,17 +33,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #0b5cad;outline-offset:3p
 /* Jedyne miejsca, do których ta strona może przenieść. Klucz to ustawienie „app” w danej aplikacji.
    Z sieci przychodzi tylko nazwa aplikacji i nigdy nie jest używana jako adres. */
 const APPS = new Map(Object.entries({
-  kapitraplab: ['KapiTrapLab', 'https://app.cappysoft.pl/KapiTrapLab/'],
-  kapiquizexam: ['KapiQuizExam', 'https://app.cappysoft.pl/KapiQuizExam/'],
-  kapiversus: ['KapiVerSus', 'https://app.cappysoft.pl/KapiVerSus/gracz/'],
-  'kapiversus-technik': ['KapiVerSus Technik Programista', 'https://app.cappysoft.pl/KapiVerSus-Technik-Programista/gracz/'],
-  kapiquiz: ['KapiQuiz', 'https://app.cappysoft.pl/KapiQuiz/gracz/'],
-  kapimythhunt: ['KapiMythHunt', 'https://app.cappysoft.pl/KapiMythHunt/'],
-  kapiboard: ['KapiBoard', 'https://app.cappysoft.pl/KapiBoard/'],
-  kapisimbody: ['KapiSimBody', 'https://app.cappysoft.pl/KapiSimBody/'],
-  kapisimplant: ['KapiSimPlant', 'https://app.cappysoft.pl/KapiSimPlant/'],
-  kapiplanner: ['KapiPlanner', 'https://app.cappysoft.pl/KapiPlanner/'],
-  kapimindmap: ['KapiMindMap', 'https://app.cappysoft.pl/KapiMindMap/'],
+  kapitraplab: ['CappyTrapLab', 'https://app.cappysoft.pl/CappyTrapLab/'],
+  kapiquizexam: ['CappyQuizExam', 'https://app.cappysoft.pl/CappyQuizExam/'],
+  kapiversus: ['CappyVerSus', 'https://app.cappysoft.pl/CappyVerSus/gracz/'],
+  'kapiversus-technik': ['CappyVerSus Technik Programista', 'https://app.cappysoft.pl/CappyVerSus-Technik-Programista/gracz/'],
+  kapiquiz: ['CappyQuiz', 'https://app.cappysoft.pl/CappyQuiz/gracz/'],
+  kapimythhunt: ['CappyMythHunt', 'https://app.cappysoft.pl/CappyMythHunt/'],
+  kapiboard: ['CappyBoard', 'https://app.cappysoft.pl/CappyBoard/'],
+  kapisimbody: ['CappySimBody', 'https://app.cappysoft.pl/CappySimBody/'],
+  kapisimplant: ['CappySimPlant', 'https://app.cappysoft.pl/CappySimPlant/'],
+  kapiplanner: ['CappyPlanner', 'https://app.cappysoft.pl/CappyPlanner/'],
+  kapimindmap: ['CappyMindMap', 'https://app.cappysoft.pl/CappyMindMap/'],
   pokonajh8: ['Pokonaj H8', 'https://app.cappysoft.pl/Pokonaj-H8/'],
   segregatornia: ['Segregatornia', 'https://app.cappysoft.pl/Segregatornia/'],
   chemiczneparty: ['Chemiczne Party', 'https://app.cappysoft.pl/Chemiczne-Party/'],
@@ -62,11 +62,11 @@ const T = {
 let lang = /^pl/i.test(navigator.language || 'pl') ? 'pl' : 'en'; const $ = id => document.getElementById(id), cfg = {};
 const port = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\d+$/.exec(new URLSearchParams(location.search).get('broker') || ''); if (port) cfg.brokers = ['ws://127.0.0.1:' + port[0]]; // tylko testy na tym komputerze
 async function go(text) {
-  $('info').textContent = ''; const r = await KapiRoom.find(text, cfg), a = APPS.get(r.app); if (!a) { $('info').textContent = T[lang].un; return; }
+  $('info').textContent = ''; const r = await CappyRoom.find(text, cfg), a = APPS.get(r.app); if (!a) { $('info').textContent = T[lang].un; return; }
   $('info').textContent = T[lang].go(a[0]); location.assign(a[1] + '#kr=' + r.code + '.' + r.fp);
 }
-function draw() { const x = T[lang]; document.documentElement.lang = lang; document.title = x.title; $('t').textContent = x.t; $('s').textContent = x.s; $('lang').textContent = x.l; $('lang').lang = lang === 'pl' ? 'en' : 'pl'; $('info').textContent = ''; window.form = KapiRoom.ui.join($('form'), cfg, { lang, nick: false, button: x.b, onCode: go }); }
+function draw() { const x = T[lang]; document.documentElement.lang = lang; document.title = x.title; $('t').textContent = x.t; $('s').textContent = x.s; $('lang').textContent = x.l; $('lang').lang = lang === 'pl' ? 'en' : 'pl'; $('info').textContent = ''; window.form = CappyRoom.ui.join($('form'), cfg, { lang, nick: false, button: x.b, onCode: go }); }
 $('lang').onclick = () => { lang = lang === 'pl' ? 'en' : 'pl'; draw(); }; draw();
-if (KapiRoom.parseJoin(location.hash)) window.form.submit(); // adres z gotowym kodem
+if (CappyRoom.parseJoin(location.hash)) window.form.submit(); // adres z gotowym kodem
 </script>
 </body></html>
